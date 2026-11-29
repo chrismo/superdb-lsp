@@ -19,12 +19,11 @@ renamed function in brimdata/super.
 
 ## Synchronization
 
-Run `/sync` to synchronize with upstream brimdata/super releases. This updates:
-- Keywords, operators, types from PEG grammar
-- Functions from function.go
-- Aggregates from agg.go
-- Go dependency to match release tag
-- Version number to match upstream release
+Syncing to a new upstream superdb/super release (grammar, builtins,
+TextMate bundle, Go dependency, version) is part of the `superdb-release`
+skill in the superkit repo (`.claude/skills/superdb-release/SKILL.md`),
+which coordinates the upgrade across superkit, superdb-mcp, this repo and
+asdf-superdb.
 
 ## Testing
 
