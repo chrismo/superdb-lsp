@@ -61,9 +61,9 @@ jobs:
         working-directory: .
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v4
+        uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          version: v2.15.0
           working-directory: lsp
 
   validate-textmate:
