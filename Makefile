@@ -1,5 +1,5 @@
-SUPER_VERSION := v0.2.0
-SUPER_REPO := https://github.com/brimdata/super.git
+SUPER_VERSION := v0.5.0
+SUPER_REPO := https://github.com/superdb/super.git
 DEPS_DIR := _deps
 
 .PHONY: deps build test generate clean

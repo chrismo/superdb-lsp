@@ -27,7 +27,7 @@ The grammar uses **JSON** format (`.tmLanguage.json`), which is easier to read a
 
 ### 1. Check the Parser PEG
 
-First, verify the syntax in the [Super parser](https://github.com/brimdata/super/blob/main/compiler/parser/parser.peg).
+First, verify the syntax in the [Super parser](https://github.com/superdb/super/blob/main/compiler/parser/parser.peg).
 
 ### 2. Edit the Grammar
 

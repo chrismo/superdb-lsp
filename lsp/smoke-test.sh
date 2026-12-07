@@ -75,7 +75,7 @@ echo
 # strips Content-Length framing, and parses JSON into structured data.
 build_session \
   | "$LSP" 2>/dev/null \
-  | super -i line -f table -c '
+  | super -i line -f tsv -c '
       values regexp_replace(this, "Content-Length.*", "")
       | where this[0:1] == "{"
       | values parse_sup(this)

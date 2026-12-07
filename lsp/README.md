@@ -4,30 +4,31 @@ Language Server Protocol (LSP) implementation for SuperSQL (SPQ), providing real
 
 ## Features
 
-- **Diagnostics**: Real-time syntax error detection using the brimdata/super parser
+- **Diagnostics**: Real-time syntax error detection using the superdb/super parser
 - **Code Completion**: Intelligent suggestions for:
   - Keywords (SQL: `select`, `from`, `where`, `join`, `group`, `order`, etc.)
-  - Operators (`sort`, `where`, `yield`, `summarize`, `cut`, `put`, etc.)
+  - Operators (`sort`, `where`, `values`, `summarize`, `cut`, `put`, etc.)
   - Functions (`abs`, `ceil`, `floor`, `len`, `split`, `upper`, `cast`, etc.)
   - Aggregate functions (`count`, `sum`, `avg`, `max`, `min`, `collect`, etc.)
-  - Types (`int64`, `string`, `bool`, `time`, `duration`, `date`, etc.)
+  - Types (`int64`, `string`, `bool`, `timestamp`, `duration`, `uuid`, etc.)
 - **Hover**: Documentation on hover for keywords, functions, operators, types, and aggregates
 - **Signature Help**: Function parameter hints with documentation as you type
 - **Formatting**: Auto-format queries with configurable options (tab size, spaces vs tabs)
 
 ## Grammar Synchronization
 
-The LSP server's keyword, function, operator, and type lists are synchronized with [brimdata/super](https://github.com/brimdata/super):
+The LSP server's keyword, function, operator, and type lists are synchronized with [superdb/super](https://github.com/superdb/super):
 
 | Source File | Provides | Why |
 |-------------|----------|-----|
 | `compiler/parser/parser.peg` | Keywords, operators, types | PEG grammar defines language syntax |
-| `runtime/sam/expr/function/function.go` | Scalar functions | Function names registered at runtime |
-| `runtime/sam/expr/agg/agg.go` | Aggregate functions | Aggregates registered separately |
+| `runtime/expr/function/function.go` | Scalar functions | Function names registered at runtime |
+| `runtime/expr/function/typecons.go` | Type constructors | `array_type()`, `record_type()`, ... |
+| `runtime/expr/agg/agg.go` | Aggregate functions | Aggregates registered separately |
 
 These files can be updated independently, so version reflects the latest change to any of them.
 
-Last synchronized: February 27, 2026 (brimdata/super v0.2.0)
+Last synchronized: November 25, 2026 (superdb/super v0.5.0)
 
 ## Installation
 
@@ -244,19 +245,19 @@ lsp/
 `asc`, `at`, `call`, `cast`, `desc`, `enum`, `error`, `exists`, `extract`, `filter`, `fn`, `for`, `lambda`, `map`, `materialized`, `nulls`, `first`, `last`, `ordinality`, `pragma`, `recursive`, `shape`, `shapes`, `substring`, `union`, `value`
 
 ### Operators
-`assert`, `cut`, `debug`, `drop`, `explode`, `fork`, `fuse`, `head`, `join`, `load`, `merge`, `output`, `over`, `pass`, `put`, `rename`, `sample`, `search`, `skip`, `sort`, `summarize`, `switch`, `tail`, `top`, `uniq`, `unnest`, `values`, `where`, `yield`
+`assert`, `call`, `count`, `cut`, `debug`, `distinct`, `drop`, `fork`, `from`, `fuse`, `head`, `infer`, `join`, `load`, `merge`, `output`, `pass`, `put`, `rename`, `search`, `shapes`, `skip`, `sort`, `switch`, `tail`, `top`, `uniq`, `unnest`, `values`, `where`
 
 ### Functions
-`abs`, `base64`, `bucket`, `cast`, `ceil`, `cidr_match`, `coalesce`, `compare`, `concat`, `date_part`, `error`, `fields`, `flatten`, `floor`, `grep`, `grok`, `has`, `has_error`, `hex`, `is`, `is_error`, `join`, `kind`, `ksuid`, `len`, `length`, `levenshtein`, `log`, `lower`, `max`, `min`, `missing`, `nameof`, `nest_dotted`, `network_of`, `now`, `nullif`, `parse_sup`, `parse_uri`, `position`, `pow`, `quiet`, `regexp`, `regexp_replace`, `replace`, `round`, `split`, `sqrt`, `strftime`, `trim`, `typename`, `typeof`, `under`, `unflatten`, `upper`
+`abs`, `array_type`, `base64`, `bucket`, `cast`, `ceil`, `cidr_match`, `coalesce`, `compare`, `concat`, `date_part`, `defuse`, `downcast`, `enum_type`, `error`, `error_type`, `flatten`, `floor`, `fusion_type`, `greatest`, `grep`, `grok`, `has`, `has_error`, `hex`, `is`, `is_error`, `is_ok`, `join`, `json_stringify`, `keys`, `kind`, `least`, `len`, `length`, `levenshtein`, `log`, `lower`, `map_type`, `named_type`, `nameof`, `nest_dotted`, `network_of`, `now`, `nullif`, `ok`, `option_type`, `optionize`, `parse_sup`, `parse_uri`, `paths`, `position`, `pow`, `record_type`, `regexp`, `regexp_replace`, `replace`, `round`, `set_type`, `some`, `split`, `sqrt`, `strftime`, `sum_type`, `superdefuse`, `supertypeof`, `trim`, `typename`, `typeof`, `under`, `unflatten`, `union_type`, `unwrap`, `upcast`, `upper`, `uuid`
 
 ### Aggregates
-`and`, `any`, `avg`, `collect`, `collect_map`, `count`, `dcount`, `first`, `fuse`, `last`, `max`, `min`, `or`, `sum`, `union`
+`and`, `any`, `array_agg`, `avg`, `collect`, `collect_map`, `count`, `dcount`, `fuse`, `max`, `min`, `or`, `sum`, `superfuse`, `union`
 
 ### Types
-`uint8`, `uint16`, `uint32`, `uint64`, `uint128`, `uint256`, `int8`, `int16`, `int32`, `int64`, `int128`, `int256`, `float16`, `float32`, `float64`, `float128`, `float256`, `decimal32`, `decimal64`, `decimal128`, `decimal256`, `duration`, `time`, `date`, `timestamp`, `bool`, `bytes`, `string`, `ip`, `net`, `type`, `null`
+`all`, `bool`, `bytes`, `date`, `duration`, `float16`, `float32`, `float64`, `geography`, `geometry`, `int128`, `int16`, `int32`, `int64`, `int8`, `interval`, `ip`, `missing`, `net`, `none`, `null`, `string`, `time`, `timestamp`, `timestamp_ntz`, `type`, `uint128`, `uint16`, `uint32`, `uint64`, `uint8`, `uuid`
 
 ### SQL Type Aliases
-`bigint`, `boolean`, `bytea`, `char`, `cidr`, `double`, `float`, `inet`, `int`, `integer`, `interval`, `real`, `smallint`, `text`, `varchar`
+`bigint`, `boolean`, `bytea`, `char`, `character`, `character varying`, `cidr`, `double precision`, `float`, `inet`, `int`, `integer`, `real`, `smallint`, `text`, `timestamp with time zone`, `timestamp without time zone`, `timestamptz`, `varchar`
 
 ## Roadmap
 

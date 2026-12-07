@@ -153,15 +153,15 @@ var migrations = []Migration{
 		Code:       "deprecated-cast-time",
 		Pattern:    regexp.MustCompile(`\btime\s*\(\s*('[^']*'|"[^"]*")\s*\)`),
 		OldText:    "time('...')",
-		NewText:    "'...'::time",
-		Message:    "Function-style cast deprecated, use '::time'",
+		NewText:    "'...'::timestamp",
+		Message:    "Function-style cast deprecated, use '::timestamp'",
 		Severity:   DiagnosticSeverityWarning,
 		HasAutoFix: true,
 		FixFunc: func(match string) string {
 			re := regexp.MustCompile(`\btime\s*\(\s*('[^']*'|"[^"]*")\s*\)`)
 			submatch := re.FindStringSubmatch(match)
 			if len(submatch) > 1 {
-				return submatch[1] + "::time"
+				return submatch[1] + "::timestamp"
 			}
 			return match
 		},
@@ -256,6 +256,113 @@ var migrations = []Migration{
 		Pattern:    regexp.MustCompile(`\bshape\s*\(`),
 		OldText:    "shape()",
 		Message:    "'shape()' was removed, use explicit casting",
+		Severity:   DiagnosticSeverityError,
+		HasAutoFix: false,
+	},
+
+	// SuperDB v0.4.0 and v0.5.0
+	{
+		Code:       "deprecated-has",
+		Pattern:    regexp.MustCompile(`\bhas\s*\(\s*([^,()'"]+?)\s*\)`),
+		OldText:    "has(x)",
+		Message:    "'has(x)' was replaced by 'is_ok(x)' in SuperDB v0.4.0; since v0.5.0 has() takes a record and a field name",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+		FixFunc: func(match string) string {
+			arg := regexp.MustCompile(`\(\s*(.+?)\s*\)`).FindStringSubmatch(match)[1]
+			return "is_ok(" + arg + ")"
+		},
+	},
+	{
+		Code:       "deprecated-quiet",
+		Pattern:    regexp.MustCompile(`\bquiet\s*\(`),
+		OldText:    "quiet(",
+		NewText:    "ok(",
+		Message:    "'quiet()' was removed in SuperDB v0.4.0, use 'ok()'",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+	},
+	{
+		Code:       "deprecated-missing",
+		Pattern:    regexp.MustCompile(`\bmissing\s*\(`),
+		OldText:    "missing(",
+		NewText:    "not is_ok(",
+		Message:    "'missing(x)' was removed in SuperDB v0.4.0, use 'not is_ok(x)'",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+	},
+	{
+		Code:       "deprecated-fields",
+		Pattern:    regexp.MustCompile(`\bfields\s*\(`),
+		OldText:    "fields(",
+		NewText:    "paths(",
+		Message:    "'fields()' was replaced by 'paths()' in SuperDB v0.4.0 (use 'keys()' for top-level field names)",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+	},
+	{
+		Code:       "deprecated-unblend",
+		Pattern:    regexp.MustCompile(`\bunblend\s*\(`),
+		OldText:    "unblend(",
+		NewText:    "defuse(",
+		Message:    "'unblend()' was renamed 'defuse()' in SuperDB v0.4.0",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+	},
+	{
+		// A comma before any parenthesis means two arguments; the aggregate takes one.
+		Code:       "deprecated-max-two-arg",
+		Pattern:    regexp.MustCompile(`\bmax\s*\(\s*[^,()]+,`),
+		OldText:    "max(a, b)",
+		Message:    "Two-argument 'max(a, b)' was renamed 'greatest(a, b)' in SuperDB v0.4.0",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+		FixFunc: func(match string) string {
+			return regexp.MustCompile(`^max\s*\(`).ReplaceAllString(match, "greatest(")
+		},
+	},
+	{
+		Code:       "deprecated-min-two-arg",
+		Pattern:    regexp.MustCompile(`\bmin\s*\(\s*[^,()]+,`),
+		OldText:    "min(a, b)",
+		Message:    "Two-argument 'min(a, b)' was renamed 'least(a, b)' in SuperDB v0.4.0",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+		FixFunc: func(match string) string {
+			return regexp.MustCompile(`^min\s*\(`).ReplaceAllString(match, "least(")
+		},
+	},
+	{
+		Code:       "deprecated-time-type",
+		Pattern:    regexp.MustCompile(`::\s*time\b|<time>`),
+		OldText:    "time",
+		Message:    "'time' was renamed 'timestamp' in SuperDB v0.4.0; 'time' is now the unimplemented SQL time-of-day type",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+		FixFunc: func(match string) string {
+			if match == "<time>" {
+				return "<timestamp>"
+			}
+			return "::timestamp"
+		},
+	},
+	{
+		Code:       "removed-unnest-record",
+		Pattern:    regexp.MustCompile(`\bunnest\s*\{\s*(\w+)\s*,\s*(\w+)\s*\}`),
+		OldText:    "unnest {x, arr}",
+		Message:    "'unnest {x, arr}' was removed in SuperDB v0.5.0, use 'unnest arr with x'",
+		Severity:   DiagnosticSeverityError,
+		HasAutoFix: true,
+		FixFunc: func(match string) string {
+			m := regexp.MustCompile(`\{\s*(\w+)\s*,\s*(\w+)\s*\}`).FindStringSubmatch(match)
+			return "unnest " + m[2] + " with " + m[1]
+		},
+	},
+	{
+		Code:       "removed-ksuid",
+		Pattern:    regexp.MustCompile(`\bksuid\s*\(`),
+		OldText:    "ksuid()",
+		Message:    "'ksuid()' was removed in SuperDB v0.4.0; 'uuid()' generates a UUIDv7",
 		Severity:   DiagnosticSeverityError,
 		HasAutoFix: false,
 	},

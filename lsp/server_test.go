@@ -870,7 +870,7 @@ func TestMigrationDiagnostics(t *testing.T) {
 			name:     "deprecated cast time",
 			query:    `time('2025-01-01T00:00:00Z')`,
 			wantCode: "deprecated-cast-time",
-			wantMsg:  "Function-style cast deprecated, use '::time'",
+			wantMsg:  "Function-style cast deprecated, use '::timestamp'",
 		},
 		{
 			name:     "implicit this grep",
@@ -957,7 +957,7 @@ func TestMigrationFixes(t *testing.T) {
 		{
 			name:    "fix time cast",
 			query:   `time('2025-01-01')`,
-			wantFix: "'2025-01-01'::time",
+			wantFix: "'2025-01-01'::timestamp",
 		},
 		{
 			name:    "fix grep with this",
@@ -1076,7 +1076,7 @@ func TestMigrationNoFalsePositives(t *testing.T) {
 		"fn add(a, b): a + b",                  // modern syntax
 		"from test into output",                // modern syntax
 		`parse_sup("{a:1}")`,                   // modern syntax
-		`'2025-01-01'::time`,                   // modern syntax
+		`'2025-01-01'::timestamp`,              // modern syntax
 		"grep('pattern', this)",                // explicit this
 		"is(this, <string>)",                   // explicit this
 		"nest_dotted(this)",                    // explicit this
