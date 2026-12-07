@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/brimdata/super/compiler/parser"
+	"github.com/superdb/super/compiler/parser"
 )
 
 // publishDiagnostics parses the document and publishes diagnostics
@@ -46,7 +46,7 @@ func (s *Server) publishDiagnostics(uri, text string, version int) (interface{},
 func parseAndGetDiagnostics(text string) []Diagnostic {
 	var diagnostics []Diagnostic
 
-	// Parse using the brimdata/super compiler parser
+	// Parse using the superdb/super compiler parser
 	_, err := parser.Parse("", []byte(text))
 	if err != nil {
 		diag := errorToDiagnostic(text, err)

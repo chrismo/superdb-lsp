@@ -1,6 +1,6 @@
 # SuperDB Language Support
 
-Editor support for [SuperDB](https://github.com/brimdata/super)'s SuperSQL (SPQ) query language, including syntax highlighting and a language server.
+Editor support for [SuperDB](https://github.com/superdb/super)'s SuperSQL (SPQ) query language, including syntax highlighting and a language server.
 
 ## Components
 
@@ -39,7 +39,7 @@ Copy the `.tmb` bundle folders to your Sublime Text Packages directory.
 ## SPQ Language Features
 
 The grammar supports the full SuperSQL language as defined in the
-[Super compiler](https://github.com/brimdata/super/tree/main/compiler/parser):
+[Super compiler](https://github.com/superdb/super/tree/main/compiler/parser):
 
 ### Comments
 ```sql
@@ -138,7 +138,7 @@ Keywords are defined in the `repository` section of the grammar file. To add a n
 ### Reference
 
 - [TextMate Grammar Docs](https://macromates.com/manual/en/language_grammars)
-- [Super Parser PEG](https://github.com/brimdata/super/blob/main/compiler/parser/parser.peg)
+- [Super Parser PEG](https://github.com/superdb/super/blob/main/compiler/parser/parser.peg)
 - [TextMate Naming Conventions](https://macromates.com/manual/en/language_grammars#naming_conventions)
 
 ## Roadmap
@@ -150,7 +150,7 @@ Keywords are defined in the `repository` section of the grammar file. To add a n
 
 ## Related Projects
 
-- [SuperDB](https://github.com/brimdata/super) - The database engine
+- [SuperDB](https://github.com/superdb/super) - The database engine
 - [Zui](https://github.com/brimdata/zui) - Desktop app for SuperDB
 
 ## License

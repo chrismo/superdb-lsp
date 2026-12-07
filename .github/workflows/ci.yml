@@ -20,10 +20,10 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version-file: lsp/go.mod
           cache-dependency-path: lsp/go.sum
 
-      - name: Clone brimdata/super dependency
+      - name: Clone superdb/super dependency
         run: make deps
         working-directory: .
 
@@ -53,10 +53,10 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version-file: lsp/go.mod
           cache-dependency-path: lsp/go.sum
 
-      - name: Clone brimdata/super dependency
+      - name: Clone superdb/super dependency
         run: make deps
         working-directory: .
 

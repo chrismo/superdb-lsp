@@ -12,7 +12,7 @@ import (
 )
 
 // LSP Server for SuperSQL (SPQ) language
-// Provides diagnostics and completion support using brimdata/super/compiler
+// Provides diagnostics and completion support using superdb/super/compiler
 
 func main() {
 	// Handle --version flag

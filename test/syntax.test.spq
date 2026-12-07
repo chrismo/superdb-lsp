@@ -145,6 +145,15 @@ duration
 time
 -- <- support.type.spq
 
+uuid
+-- <- support.type.spq
+
+int128
+-- <- support.type.spq
+
+uint128
+-- <- support.type.spq
+
 -- ============================================================================
 -- PIPELINE OPERATORS - All operators
 -- ============================================================================
@@ -164,6 +173,9 @@ cut
 debug
 -- <- support.function.operator.spq
 
+distinct
+-- <- support.function.operator.spq
+
 drop
 -- <- support.function.operator.spq
 
@@ -180,6 +192,9 @@ fuse
 -- <- support.function.operator.spq
 
 head
+-- <- support.function.operator.spq
+
+infer
 -- <- support.function.operator.spq
 
 join
@@ -255,6 +270,9 @@ and
 any
 -- <- support.function.aggregate.spq
 
+array_agg
+-- <- support.function.aggregate.spq
+
 avg
 -- <- support.function.aggregate.spq
 
@@ -270,12 +288,6 @@ count
 dcount
 -- <- support.function.aggregate.spq
 
-first
--- <- support.function.aggregate.spq
-
-last
--- <- support.function.aggregate.spq
-
 max
 -- <- support.function.aggregate.spq
 
@@ -286,6 +298,9 @@ or
 -- <- support.function.aggregate.spq
 
 sum
+-- <- support.function.aggregate.spq
+
+superfuse
 -- <- support.function.aggregate.spq
 
 union

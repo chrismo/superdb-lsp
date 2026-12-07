@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/brimdata/super"
-	"github.com/brimdata/super/scode"
-	"github.com/brimdata/super/sup"
+	"github.com/superdb/super"
+	"github.com/superdb/super/scode"
+	"github.com/superdb/super/sup"
 )
 
 // parseDataFileAndGetDiagnostics parses a SUP data file and returns diagnostics
@@ -17,7 +17,7 @@ func parseDataFileAndGetDiagnostics(text string) []Diagnostic {
 	reader := strings.NewReader(text)
 	parser := sup.NewParser(reader)
 	sctx := super.NewContext()
-	analyzer := sup.NewAnalyzer()
+	analyzer := sup.NewAnalyzer(sctx)
 	builder := scode.NewBuilder()
 
 	for {
@@ -32,7 +32,7 @@ func parseDataFileAndGetDiagnostics(text string) []Diagnostic {
 			break
 		}
 		// Convert the AST to a value to catch semantic errors
-		val, err := analyzer.ConvertValue(sctx, ast)
+		val, err := analyzer.ConvertValue(ast)
 		if err != nil {
 			diag := dataErrorToDiagnostic(text, err)
 			diagnostics = append(diagnostics, diag)

@@ -1,7 +1,7 @@
 {
   "name": "superdb-lsp",
   "version": "1.0.0",
-  "description": "Syntax highlighting support for [SuperDB](https://github.com/brimdata/super) query languages:",
+  "description": "Syntax highlighting support for [SuperDB](https://github.com/superdb/super) query languages:",
   "main": "index.js",
   "directories": {
     "doc": "doc"

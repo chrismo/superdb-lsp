@@ -281,17 +281,17 @@
     "operators-builtin": {
       "comment": "Built-in pipeline operators (lowercase only, uppercase matches SQL)",
       "name": "support.function.operator.spq",
-      "match": "\\b(aggregate|assert|call|cut|debug|drop|explode|fork|from|fuse|head|join|load|merge|output|over|pass|put|rename|sample|search|shapes|skip|sort|summarize|switch|tail|top|uniq|unnest|values|where|yield)\\b"
+      "match": "\\b(aggregate|assert|call|cut|debug|distinct|drop|explode|fork|from|fuse|head|infer|join|load|merge|output|over|pass|put|rename|sample|search|shapes|skip|sort|summarize|switch|tail|top|uniq|unnest|values|where|yield)\\b"
     },
     "functions-aggregate": {
       "comment": "Aggregate functions (lowercase only, uppercase matches SQL)",
       "name": "support.function.aggregate.spq",
-      "match": "\\b(and|any|avg|collect|collect_map|count|dcount|first|last|max|min|or|sum|union)\\b"
+      "match": "\\b(and|any|array_agg|avg|collect|collect_map|count|dcount|max|min|or|sum|superfuse|union)\\b"
     },
     "types": {
       "comment": "Type names from PEG",
       "name": "support.type.spq",
-      "match": "\\b(uint8|uint16|uint32|uint64|int8|int16|int32|int64|float16|float32|float64|bool|bytes|string|ip|net|type|null|duration|time)\\b"
+      "match": "\\b(uint8|uint16|uint32|uint64|uint128|int8|int16|int32|int64|int128|float16|float32|float64|bool|bytes|string|ip|net|type|null|duration|time|uuid)\\b"
     },
     "durations": {
       "comment": "Duration literals like 1h30m, 500ms",

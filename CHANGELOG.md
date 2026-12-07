@@ -4,6 +4,60 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0.0] - 2026-12-06
+
+Catches up from SuperDB v0.2.0 to v0.5.0, skipping v0.3.0 and v0.4.0. Upstream
+moved from `github.com/brimdata/super` to `github.com/superdb/super` at v0.4.0.
+
+### Breaking
+- Functions removed upstream are gone from completion, hover, and signature help:
+  `quiet()` (use `ok()`), `missing()` (use `not is_ok()`), `fields()` (use
+  `paths()` or `keys()`), `ksuid()` (use `uuid()`), and two-argument `max(a, b)`
+  and `min(a, b)` (use `greatest()` and `least()`; the aggregates remain)
+- `has()` now takes a record and a field name; `has(x)` is `is_ok(x)`
+- `unnest {x, arr}` was removed in v0.5.0; use `unnest arr with x`
+- `time` was renamed `timestamp` in v0.4.0; `time` is now the unimplemented SQL
+  time-of-day type
+
+### Added
+- Synced with superdb/super v0.5.0 (commit 1a3411e). The parser now accepts
+  v0.5.0 syntax, including type assertions (`x.(int64)`), `match`
+  expressions, `unnest ... with`, and materialized subqueries
+- Functions: `greatest`, `least`, `ok`, `is_ok`, `keys`, `paths`, `uuid`,
+  `json_stringify`, `defuse`, `superdefuse`, `optionize`, `supertypeof`,
+  `upcast`, `downcast`, `named_type`, `sum_type`, `some`, `unwrap`, and the
+  type constructors `array_type`, `set_type`, `map_type`, `record_type`,
+  `union_type`, `option_type`, `error_type`, `fusion_type`, `enum_type`
+- Aggregates: `array_agg`, `superfuse`, and `max`/`min` as aggregates
+- Migration diagnostics with fixes: `has(x)` → `is_ok(x)`, `quiet(` → `ok(`,
+  `missing(` → `not is_ok(`, `fields(` → `paths(`, `unblend(` → `defuse(`,
+  two-argument `max`/`min` → `greatest`/`least`, `::time`/`<time>` →
+  `::timestamp`/`<timestamp>`, and `unnest {x, arr}` → `unnest arr with x`.
+  `ksuid()` is flagged without a fix
+- Keywords and types from the v0.5.0 grammar (`match`, `option`, `fusion`,
+  `uuid`, `int128`, `uint128`, `timestamp`, `date`, `none`, and others)
+- TextMate: `distinct` and `infer` operators, `array_agg` and `superfuse`
+  aggregates, and `uuid`, `int128`, `uint128` types
+
+### Changed
+- Go 1.27 (required by superdb/super v0.5.0). CI reads the Go version from
+  `lsp/go.mod` instead of pinning 1.22
+- `gen-builtins` reads `runtime/expr/` (moved from `runtime/sam/expr/`
+  upstream), includes type constructors and `is_ok` in its diff report, no
+  longer reports optional or variadic parameters as arity mismatches, and no
+  longer emits a type twice when it is both a primitive and a SQL alias
+- `smoke-test.sh` formats its summary as `tsv`; the `table` format was removed
+  in SuperDB v0.4.0
+
+### Fixed
+- `round()` and `log()` signatures listed a second parameter that no release
+  accepts; `compare()` and `grok()` were missing their optional third
+  parameter
+- `first` and `last` were listed as aggregates but don't exist in any release
+- The function-style `time('...')` fix produced `::time`; it now produces
+  `::timestamp`
+- `info.plist` version, which was still 0.1.0.0
+
 ## [0.2.0.0] - 2026-03-01
 
 ### Changed

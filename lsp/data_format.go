@@ -3,9 +3,9 @@ package main
 import (
 	"strings"
 
-	"github.com/brimdata/super"
-	"github.com/brimdata/super/scode"
-	"github.com/brimdata/super/sup"
+	"github.com/superdb/super"
+	"github.com/superdb/super/scode"
+	"github.com/superdb/super/sup"
 )
 
 // formatDataDocument formats a SUP data file
@@ -30,7 +30,7 @@ func formatDataDocument(text string, options FormattingOptions) string {
 	}
 
 	// Format each value with the sup.Formatter
-	formatter := sup.NewFormatter(indentSize, true, nil)
+	formatter := sup.NewStreamFormatter(indentSize, true)
 
 	var result strings.Builder
 	for i, val := range values {
@@ -71,7 +71,7 @@ func parseDataValuesForFormat(text string) ([]*super.Value, error) {
 	reader := strings.NewReader(text)
 	parser := sup.NewParser(reader)
 	sctx := super.NewContext()
-	analyzer := sup.NewAnalyzer()
+	analyzer := sup.NewAnalyzer(sctx)
 	builder := scode.NewBuilder()
 
 	for {
@@ -87,7 +87,7 @@ func parseDataValuesForFormat(text string) ([]*super.Value, error) {
 			break
 		}
 
-		val, err := analyzer.ConvertValue(sctx, ast)
+		val, err := analyzer.ConvertValue(ast)
 		if err != nil {
 			if len(values) > 0 {
 				return values, nil
