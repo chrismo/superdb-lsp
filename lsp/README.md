@@ -28,7 +28,7 @@ The LSP server's keyword, function, operator, and type lists are synchronized wi
 
 These files can be updated independently, so version reflects the latest change to any of them.
 
-Last synchronized: November 25, 2026 (superdb/super v0.5.0)
+Last synchronized: December 21, 2026 (superdb/super v0.6.0)
 
 ## Installation
 

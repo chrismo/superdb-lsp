@@ -89,8 +89,14 @@ func main() {
 		fatalf("parsing typecons.go: %v", err)
 	}
 	upstreamFuncs = append(upstreamFuncs, typeCons...)
-	// is_ok is resolved by the compiler (compiler/semantic/expr.go), not the runtime function table.
-	upstreamFuncs = append(upstreamFuncs, funcInfo{Name: "is_ok", ArgMin: 1, ArgMax: 1})
+	// These are resolved by the compiler (compiler/semantic/expr.go), not the runtime function table.
+	// put() is left out: the LSP lists put as an operator, and hover can't tell them apart.
+	upstreamFuncs = append(upstreamFuncs,
+		funcInfo{Name: "is_ok", ArgMin: 1, ArgMax: 1},
+		funcInfo{Name: "get", ArgMin: 2, ArgMax: 2},
+		funcInfo{Name: "deref", ArgMin: 1, ArgMax: 1},
+		funcInfo{Name: "resolve", ArgMin: 1, ArgMax: 1},
+	)
 	upstreamAggs, err := extractAggregates(aggFile)
 	if err != nil {
 		fatalf("parsing agg.go: %v", err)

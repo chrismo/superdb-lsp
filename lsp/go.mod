@@ -4,7 +4,7 @@ go 1.27
 
 require (
 	github.com/BurntSushi/toml v1.6.0
-	github.com/superdb/super v0.5.0
+	github.com/superdb/super v0.6.0
 )
 
 require (
@@ -13,4 +13,4 @@ require (
 	golang.org/x/text v0.41.0 // indirect
 )
 
-replace github.com/superdb/super v0.5.0 => ../_deps/super
+replace github.com/superdb/super v0.6.0 => ../_deps/super

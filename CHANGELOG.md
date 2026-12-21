@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0.0] - 2026-12-21
+
+### Breaking
+- `fusion_type()` is gone from completion, hover, and signature help; SuperDB
+  v0.6.0 renamed it `super_type()`, and the type `fusion(T)` is now `super(T)`
+
+### Added
+- Synced with superdb/super v0.6.0 (commit b57661b). The parser now accepts
+  v0.6.0 syntax, including expressions over aggregate functions
+  (`aggregate avg_size:=sum(size)/count() by k`), `super(T)` types, and float
+  literals like `1e6`
+- Functions: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `exp`, `pi`,
+  `hash`, `get`, `deref`, `resolve`, and `super_type`. The new `put(table, row)`
+  function isn't listed, because hover would show it for the `put` operator
+- Aggregates: `median` and `quantile`, also in the TextMate grammar
+- Migration diagnostics with fixes: `fusion_type(` → `super_type(` and
+  `fusion(` → `super(`
+
+### Changed
+- `gen-builtins` includes the compiler-resolved `get`, `deref`, and `resolve` in
+  its diff report
+
 ## [0.5.0.0] - 2026-12-06
 
 Catches up from SuperDB v0.2.0 to v0.5.0, skipping v0.3.0 and v0.4.0. Upstream

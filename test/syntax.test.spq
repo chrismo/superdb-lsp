@@ -291,10 +291,16 @@ dcount
 max
 -- <- support.function.aggregate.spq
 
+median
+-- <- support.function.aggregate.spq
+
 min
 -- <- support.function.aggregate.spq
 
 or
+-- <- support.function.aggregate.spq
+
+quantile
 -- <- support.function.aggregate.spq
 
 sum
