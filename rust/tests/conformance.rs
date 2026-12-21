@@ -1,0 +1,175 @@
+//! Runs conformance/cases.json against a language server over stdio.
+//!
+//! Tests this crate's binary, or the one named by `LSP_BIN`. Set
+//! `LSP_SKIP_GO_DIFFERS=1` to skip the cases where Go is known to differ.
+
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+use serde_json::{Value, json};
+
+fn run(messages: &[Value]) -> Vec<Value> {
+    let bin = std::env::var("LSP_BIN").unwrap_or(env!("CARGO_BIN_EXE_superdb-lsp").into());
+    let mut child = Command::new(bin)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let mut input = Vec::new();
+    for m in messages {
+        let body = m.to_string();
+        write!(input, "Content-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+    }
+    // A server that exits early closes the pipe; its missing replies fail the case.
+    let _ = child.stdin.take().unwrap().write_all(&input);
+    let out = child.wait_with_output().unwrap();
+    parse_messages(&out.stdout)
+}
+
+fn parse_messages(mut out: &[u8]) -> Vec<Value> {
+    let mut messages = Vec::new();
+    while !out.is_empty() {
+        let end = out.windows(4).position(|w| w == b"\r\n\r\n").unwrap();
+        let header = std::str::from_utf8(&out[..end]).unwrap();
+        let len: usize = header["Content-Length: ".len()..].parse().unwrap();
+        let body = &out[end + 4..][..len];
+        messages.push(serde_json::from_slice(body).unwrap());
+        out = &out[end + 4 + len..];
+    }
+    messages
+}
+
+fn request(id: i64, method: &str, params: Value) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params})
+}
+
+fn notification(method: &str, params: Value) -> Value {
+    json!({"jsonrpc": "2.0", "method": method, "params": params})
+}
+
+/// Whether `got` has everything in `want`; objects may have extra keys.
+fn matches(want: &Value, got: &Value) -> bool {
+    match (want, got) {
+        (Value::Object(w), Value::Object(g)) => w
+            .iter()
+            .all(|(k, v)| matches(v, g.get(k).unwrap_or(&Value::Null))),
+        (Value::Array(w), Value::Array(g)) => {
+            w.len() == g.len() && w.iter().zip(g).all(|(w, g)| matches(w, g))
+        }
+        // Go sends null for an empty list.
+        (Value::Array(w), Value::Null) => w.is_empty(),
+        _ => want == got,
+    }
+}
+
+fn check(case: &Value) -> Result<(), String> {
+    let doc = json!({"uri": case["uri"], "languageId": "spq", "version": 1, "text": case["text"]});
+    let mut messages = vec![
+        request(1, "initialize", json!({"capabilities": {}})),
+        notification("initialized", json!({})),
+        notification("textDocument/didOpen", json!({"textDocument": doc})),
+    ];
+    if let Some(options) = case.get("options") {
+        let params = json!({"textDocument": {"uri": case["uri"]}, "options": options});
+        messages.push(request(2, "textDocument/formatting", params));
+    }
+    messages.push(request(3, "shutdown", Value::Null));
+    messages.push(notification("exit", Value::Null));
+    let replies = run(&messages);
+
+    if let Some(want) = case.get("diagnostics") {
+        let got = replies
+            .iter()
+            .find(|m| m["method"] == "textDocument/publishDiagnostics")
+            .ok_or("no diagnostics published")?;
+        let got = &got["params"]["diagnostics"];
+        if !matches(want, got) {
+            return Err(format!("diagnostics: want {want}, got {got}"));
+        }
+    }
+    if let Some(want) = case.get("formatted") {
+        let got = replies
+            .iter()
+            .find(|m| m["id"] == 2)
+            .ok_or("no reply to formatting")?;
+        let got = &got["result"][0]["newText"];
+        if want != got {
+            return Err(format!("formatted: want {want}, got {got}"));
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn conformance_cases() {
+    let skip = std::env::var("LSP_SKIP_GO_DIFFERS").is_ok();
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../conformance/cases.json");
+    let cases: Vec<Value> = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let mut failures = Vec::new();
+    for case in &cases {
+        if skip && case.get("go_differs").is_some() {
+            continue;
+        }
+        if let Err(e) = check(case) {
+            failures.push(format!("{}: {e}", case["name"]));
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+#[test]
+fn lifecycle() {
+    let replies = run(&[
+        request(1, "initialize", json!({"capabilities": {}})),
+        request(2, "shutdown", Value::Null),
+        notification("exit", Value::Null),
+    ]);
+    assert_eq!(replies.len(), 2);
+    let init = &replies[0]["result"];
+    assert_eq!(init["serverInfo"]["name"], "superdb-lsp");
+    assert_eq!(init["capabilities"]["textDocumentSync"], 1);
+    assert_eq!(init["capabilities"]["documentFormattingProvider"], true);
+    assert_eq!(replies[1]["id"], 2);
+}
+
+/// Requests must always get a reply, which Go doesn't send for these.
+#[test]
+fn errors_get_replies() {
+    if std::env::var("LSP_SKIP_GO_DIFFERS").is_ok() {
+        return;
+    }
+    let replies = run(&[
+        request(1, "no/such/method", json!({})),
+        request(2, "textDocument/formatting", json!({"textDocument": 1})),
+        notification("textDocument/didOpen", json!({"textDocument": 1})),
+        request(3, "shutdown", Value::Null),
+    ]);
+    assert_eq!(replies.len(), 3);
+    assert_eq!(replies[0]["error"]["code"], -32601);
+    assert_eq!(replies[1]["error"]["code"], -32602);
+    assert_eq!(replies[2].get("result"), Some(&Value::Null));
+}
+
+#[test]
+fn change_replaces_the_document() {
+    let uri = "file:///a.spq";
+    let replies = run(&[
+        notification(
+            "textDocument/didOpen",
+            json!({"textDocument": {"uri": uri, "version": 1, "text": "from t |"}}),
+        ),
+        notification(
+            "textDocument/didChange",
+            json!({"textDocument": {"uri": uri, "version": 2}, "contentChanges": [{"text": "from t"}]}),
+        ),
+    ]);
+    assert_eq!(replies.len(), 2);
+    let count = |i: usize| {
+        replies[i]["params"]["diagnostics"]
+            .as_array()
+            .map_or(0, Vec::len)
+    };
+    assert_eq!((count(0), count(1)), (1, 0));
+    assert_eq!(replies[1]["params"]["version"], 2);
+}
