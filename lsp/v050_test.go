@@ -7,7 +7,7 @@ func TestV050FunctionsRegistered(t *testing.T) {
 		"greatest", "least", "uuid", "ok", "is_ok", "keys", "paths",
 		"defuse", "superdefuse", "optionize", "supertypeof", "upcast", "downcast",
 		"named_type", "sum_type", "json_stringify", "some", "unwrap",
-		"array_type", "set_type", "error_type", "fusion_type", "option_type",
+		"array_type", "set_type", "error_type", "option_type",
 		"record_type", "map_type", "union_type", "enum_type",
 	}
 	for _, name := range funcs {

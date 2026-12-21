@@ -4,7 +4,7 @@ import "fmt"
 
 // Version follows superdb/super release versions (major.minor.patch)
 // See: https://github.com/superdb/super/releases
-const Version = "0.5.0"
+const Version = "0.6.0"
 
 // LSPPatch is incremented for LSP-specific bug fixes between syncs
 // Reset to 0 when syncing to a new upstream version
@@ -12,7 +12,7 @@ const LSPPatch = 0
 
 // SuperCommit is the superdb/super commit SHA this version is synced to
 // Updated by /sync command
-const SuperCommit = "1a3411e"
+const SuperCommit = "b57661b"
 
 // FullVersion returns the complete version string
 // Format: <super-version>.<lsp-patch>+<commit-sha>

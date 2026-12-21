@@ -286,7 +286,7 @@
     "functions-aggregate": {
       "comment": "Aggregate functions (lowercase only, uppercase matches SQL)",
       "name": "support.function.aggregate.spq",
-      "match": "\\b(and|any|array_agg|avg|collect|collect_map|count|dcount|max|min|or|sum|superfuse|union)\\b"
+      "match": "\\b(and|any|array_agg|avg|collect|collect_map|count|dcount|max|median|min|or|quantile|sum|superfuse|union)\\b"
     },
     "types": {
       "comment": "Type names from PEG",

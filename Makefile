@@ -1,4 +1,4 @@
-SUPER_VERSION := v0.5.0
+SUPER_VERSION := v0.6.0
 SUPER_REPO := https://github.com/superdb/super.git
 DEPS_DIR := _deps
 

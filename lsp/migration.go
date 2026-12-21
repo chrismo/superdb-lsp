@@ -366,6 +366,26 @@ var migrations = []Migration{
 		Severity:   DiagnosticSeverityError,
 		HasAutoFix: false,
 	},
+
+	// SuperDB v0.6.0
+	{
+		Code:       "deprecated-fusion-type-func",
+		Pattern:    regexp.MustCompile(`\bfusion_type\s*\(`),
+		OldText:    "fusion_type(",
+		NewText:    "super_type(",
+		Message:    "'fusion_type()' was renamed 'super_type()' in SuperDB v0.6.0",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+	},
+	{
+		Code:       "deprecated-fusion-type",
+		Pattern:    regexp.MustCompile(`\bfusion\s*\(`),
+		OldText:    "fusion(",
+		NewText:    "super(",
+		Message:    "The type 'fusion(T)' was renamed 'super(T)' in SuperDB v0.6.0",
+		Severity:   DiagnosticSeverityWarning,
+		HasAutoFix: true,
+	},
 }
 
 // getMigrationDiagnostics scans text for deprecated syntax patterns
