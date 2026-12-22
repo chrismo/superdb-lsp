@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.0.1] - 2026-12-22
+
+### Fixed
+- Formatting a `.sup` file with more than one value could overwrite earlier
+  values with later ones, or crash the server
+- Formatting a `.sup` file with an error deleted everything from the error on;
+  the file is now left unchanged
+
+### Changed
+- `.sup` files with comments are no longer formatted, because formatting
+  deleted the comments
+
 ## [0.6.0.0] - 2026-12-21
 
 ### Breaking
