@@ -2744,6 +2744,42 @@ func TestFormatDataDocumentCombinedOptions(t *testing.T) {
 	}
 }
 
+func TestFormatDataDocumentKeepsEveryValue(t *testing.T) {
+	tests := []struct{ name, text, want string }{
+		{"same size", "{a:1}\n{b:2}", "{\n  a: 1\n}\n{\n  b: 2\n}"},
+		{"different sizes", "\"alice\"\n\"bob\"\n\"carol\"\n12345", "\"alice\"\n\"bob\"\n\"carol\"\n12345"},
+		{"slashes in a string", `{u:"http://x/*y*/",q:"\"//"}`, "{\n  u: \"http://x/*y*/\",\n  q: \"\\\"//\"\n}"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := formatDataDocument(tt.text, FormattingOptions{TabSize: 2, InsertSpaces: true})
+			if got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestFormatDataDocumentLeavesTextAlone(t *testing.T) {
+	tests := []struct{ name, text string }{
+		{"syntax error after a valid value", "{a:1}\n{b:}\n{c:3}"},
+		{"unknown type after a valid value", "{a:1}\n{b:2::nope}\n{c:3}"},
+		{"unfinished last value", "{a:1}\n{b:2"},
+		{"line comment", "{a:1}\n// note\n{b:2}"},
+		{"trailing comment", "{a:1} // note"},
+		{"block comment", "{a:/* note */1}"},
+		{"comment after a string", `{a:"x\\"} // note`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := formatDataDocument(tt.text, FormattingOptions{TabSize: 2, InsertSpaces: true})
+			if got != tt.text {
+				t.Errorf("got %q, want the text unchanged", got)
+			}
+		})
+	}
+}
+
 // === Additional tokenizer coverage: SuperSQL formatting options ===
 
 func TestFormatSuperSQLTrimFinalNewlines(t *testing.T) {

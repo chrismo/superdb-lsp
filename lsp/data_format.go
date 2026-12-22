@@ -10,6 +10,11 @@ import (
 
 // formatDataDocument formats a SUP data file
 func formatDataDocument(text string, options FormattingOptions) string {
+	// The formatter works from parsed values, which don't include comments.
+	if hasDataComment(text) {
+		return text
+	}
+
 	// Parse the data values
 	values, err := parseDataValuesForFormat(text)
 	if err != nil {
@@ -63,51 +68,46 @@ func formatDataDocument(text string, options FormattingOptions) string {
 	return formatted
 }
 
-// parseDataValuesForFormat parses a SUP data file and returns the parsed values
-// This is specifically for formatting - it uses a fresh context and returns on first error
 func parseDataValuesForFormat(text string) ([]*super.Value, error) {
 	var values []*super.Value
 
-	reader := strings.NewReader(text)
-	parser := sup.NewParser(reader)
-	sctx := super.NewContext()
-	analyzer := sup.NewAnalyzer(sctx)
-	builder := scode.NewBuilder()
+	parser := sup.NewParser(strings.NewReader(text))
+	analyzer := sup.NewAnalyzer(super.NewContext())
 
 	for {
 		ast, err := parser.ParseValue()
 		if err != nil {
-			if len(values) > 0 {
-				// We have some valid values, return those
-				return values, nil
-			}
 			return nil, err
 		}
 		if ast == nil {
-			break
+			return values, nil
 		}
-
 		val, err := analyzer.ConvertValue(ast)
 		if err != nil {
-			if len(values) > 0 {
-				return values, nil
-			}
 			return nil, err
 		}
-
-		superVal, err := sup.Build(builder, val)
+		// The value points into its builder's buffer, so builders can't be shared.
+		superVal, err := sup.Build(scode.NewBuilder(), val)
 		if err != nil {
-			if len(values) > 0 {
-				return values, nil
-			}
 			return nil, err
 		}
-
-		valueCopy := superVal
-		values = append(values, &valueCopy)
+		values = append(values, &superVal)
 	}
+}
 
-	return values, nil
+func hasDataComment(text string) bool {
+	inString := false
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; {
+		case inString && c == '\\':
+			i++
+		case c == '"':
+			inString = !inString
+		case !inString && (strings.HasPrefix(text[i:], "//") || strings.HasPrefix(text[i:], "/*")):
+			return true
+		}
+	}
+	return false
 }
 
 // isDataFile checks if a URI represents a .sup data file
