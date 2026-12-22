@@ -181,5 +181,5 @@ jobs:
 
             See [README](https://github.com/${{ github.repository }}/blob/main/lsp/README.md) for editor integration.
           files: release/*
-          draft: false
+          draft: true
           prerelease: false
