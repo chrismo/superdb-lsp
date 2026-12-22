@@ -2,11 +2,53 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, rust-port]
   pull_request:
     branches: [main]
 
 jobs:
+  test-rust:
+    name: Test Rust LSP Server
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: lsp/go.mod
+          cache-dependency-path: lsp/go.sum
+
+      - name: Check formatting
+        run: cargo fmt --check
+        working-directory: rust
+
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+        working-directory: rust
+
+      - name: Test
+        run: cargo test --locked
+        working-directory: rust
+
+      - name: Run the conformance cases against the Go server
+        run: |
+          make deps
+          (cd lsp && go build -o "$RUNNER_TEMP/superdb-lsp-go" .)
+          cd rust
+          LSP_BIN="$RUNNER_TEMP/superdb-lsp-go" LSP_SKIP_GO_DIFFERS=1 \
+            cargo test --locked --test conformance
+
   test-lsp:
     name: Test LSP Server
     runs-on: ubuntu-latest

@@ -1,185 +1,122 @@
+# Builds and tests the release binaries on every push and pull request.
+# Publishes them only from main, for a version that isn't released yet and
+# isn't a -dev version.
 name: Release
 
 on:
   push:
-    branches: [main]
-    tags:
-      - 'v*'
+    branches: [main, rust-port]
+  pull_request:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
 
 jobs:
-  check-version:
-    name: Check Version & Create Tag
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.version.outputs.VERSION }}
-      should_release: ${{ steps.check.outputs.SHOULD_RELEASE }}
-
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Extract version from version.go
-        id: version
-        run: |
-          SUPER_VERSION=$(grep '^const Version' lsp/version.go | sed 's/.*"\(.*\)".*/\1/')
-          LSP_PATCH=$(grep '^const LSPPatch' lsp/version.go | sed 's/.*= *\([0-9]*\).*/\1/')
-          VERSION="${SUPER_VERSION}.${LSP_PATCH}"
-          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-          echo "Extracted version: $VERSION (super: $SUPER_VERSION, lsp-patch: $LSP_PATCH)"
-
-      - name: Check if tag exists
-        id: check
-        run: |
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          if git rev-parse "v$VERSION" >/dev/null 2>&1; then
-            echo "Tag v$VERSION already exists"
-            echo "SHOULD_RELEASE=false" >> $GITHUB_OUTPUT
-          else
-            echo "Tag v$VERSION does not exist, will create release"
-            echo "SHOULD_RELEASE=true" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Create and push tag
-        if: steps.check.outputs.SHOULD_RELEASE == 'true' && !startsWith(github.ref, 'refs/tags/')
-        run: |
-          VERSION="${{ steps.version.outputs.VERSION }}"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag -a "v$VERSION" -m "Release v$VERSION"
-          git push origin "v$VERSION"
-
   build:
-    name: Build Release Binaries
-    runs-on: ubuntu-latest
-    needs: check-version
-    if: needs.check-version.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')
+    name: Build (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
     strategy:
       matrix:
         include:
-          - goos: linux
-            goarch: amd64
-          - goos: linux
-            goarch: arm64
-          - goos: darwin
-            goarch: amd64
-          - goos: darwin
-            goarch: arm64
+          # musl makes the Linux binaries static, so they run on any distribution.
+          - platform: linux-amd64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - platform: linux-arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+          - platform: darwin-amd64
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - platform: darwin-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+    defaults:
+      run:
+        working-directory: rust
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: lsp/go.mod
-          cache-dependency-path: lsp/go.sum
-
-      - name: Clone superdb/super dependency
-        run: make deps
-
-      - name: Build LSP binary
-        working-directory: lsp
-        env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-          CGO_ENABLED: 0
+      - name: Install Rust
         run: |
-          OUTPUT="superdb-lsp-${{ matrix.goos }}-${{ matrix.goarch }}"
-          go build -ldflags="-s -w" -o "$OUTPUT" .
-          echo "Built $OUTPUT"
+          rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
 
-      - name: Upload binary artifact
-        uses: actions/upload-artifact@v4
+      - name: Install musl
+        if: startsWith(matrix.platform, 'linux-')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - uses: Swatinem/rust-cache@v2
         with:
-          name: superdb-lsp-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: lsp/superdb-lsp-*
+          workspaces: rust
+          key: ${{ matrix.target }}
 
-  package-textmate:
-    name: Package TextMate Bundles
-    runs-on: ubuntu-latest
-    needs: check-version
-    if: needs.check-version.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Create TextMate bundle archives
+      - name: Build
         run: |
-          # Package SPQ TextMate bundle
-          cd supersql
-          zip -r ../spq-textmate-bundle.zip spq.tmbundle
-          cd ..
+          cargo build --locked --release --target ${{ matrix.target }}
+          cp target/${{ matrix.target }}/release/superdb-lsp superdb-lsp-${{ matrix.platform }}
 
-      - name: Upload TextMate artifacts
-        uses: actions/upload-artifact@v4
+      - name: Test the binary
+        run: |
+          file superdb-lsp-${{ matrix.platform }}
+          ./superdb-lsp-${{ matrix.platform }} --version
+          LSP_BIN="$PWD/superdb-lsp-${{ matrix.platform }}" \
+            cargo test --locked --release --target ${{ matrix.target }}
+
+      - name: Check that the Linux binary is static
+        if: startsWith(matrix.platform, 'linux-')
+        run: file superdb-lsp-${{ matrix.platform }} | grep -E 'statically linked|static-pie linked'
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: textmate-bundles
-          path: spq-textmate-bundle.zip
+          name: superdb-lsp-${{ matrix.platform }}
+          path: rust/superdb-lsp-${{ matrix.platform }}
+          if-no-files-found: error
 
   release:
-    name: Create GitHub Release
-    runs-on: ubuntu-latest
-    needs: [check-version, build, package-textmate]
-    if: needs.check-version.outputs.should_release == 'true' || startsWith(github.ref, 'refs/tags/')
+    name: Publish
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          path: artifacts
+          pattern: superdb-lsp-*
+          path: release
+          merge-multiple: true
 
-      - name: Prepare release assets
+      - name: Decide whether to publish
+        id: version
         run: |
-          mkdir -p release
+          chmod +x release/superdb-lsp-*
+          version=$(.github/release-version.sh release/superdb-lsp-linux-amd64)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-          # Move LSP binaries
-          find artifacts -name 'superdb-lsp-*' -type f -exec mv {} release/ \;
-
-          # Move TextMate bundles
-          find artifacts -name '*.zip' -type f -exec mv {} release/ \;
-
-          # Create checksums
+      - name: Package
+        if: steps.version.outputs.version != ''
+        run: |
+          (cd supersql && zip -r ../release/spq-textmate-bundle.zip spq.tmbundle)
           cd release
           sha256sum * > checksums.txt
+          ls -l
 
-          ls -la
-
-      - name: Create Release
-        uses: softprops/action-gh-release@v1
-        with:
-          tag_name: v${{ needs.check-version.outputs.version }}
-          name: Release v${{ needs.check-version.outputs.version }}
-          body: |
-            ## SuperDB Syntaxes v${{ needs.check-version.outputs.version }}
-
-            ### Downloads
-
-            #### LSP Server Binaries
-            | Platform | Architecture | File |
-            |----------|--------------|------|
-            | Linux | x64 | `superdb-lsp-linux-amd64` |
-            | Linux | ARM64 | `superdb-lsp-linux-arm64` |
-            | macOS | x64 | `superdb-lsp-darwin-amd64` |
-            | macOS | ARM64 (Apple Silicon) | `superdb-lsp-darwin-arm64` |
-
-            #### TextMate Bundle
-            - `spq-textmate-bundle.zip` - SuperSQL syntax highlighting
-
-            ### Installation
-
-            ```bash
-            # Download and make executable (Linux/macOS)
-            chmod +x superdb-lsp-*
-            ./superdb-lsp-* --version
-            ```
-
-            See [README](https://github.com/${{ github.repository }}/blob/main/lsp/README.md) for editor integration.
-          files: release/*
-          draft: false
-          prerelease: false
+      - name: Create the release and its tag
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" release/* \
+            --target "$GITHUB_SHA" \
+            --title "Release v$VERSION" \
+            --notes-file .github/release-notes.md
