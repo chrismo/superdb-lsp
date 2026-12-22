@@ -8,7 +8,7 @@ const Version = "0.1.0"
 
 // LSPPatch is incremented for LSP-specific bug fixes between syncs
 // Reset to 0 when syncing to a new upstream version
-const LSPPatch = 0
+const LSPPatch = 1
 
 // SuperCommit is the brimdata/super commit SHA this version is synced to
 // Updated by /sync command
