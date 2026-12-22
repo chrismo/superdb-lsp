@@ -72,15 +72,44 @@ jobs:
           path: rust/superdb-lsp-${{ matrix.platform }}
           if-no-files-found: error
 
-  release:
-    name: Publish
+  version:
+    name: Decide whether to publish
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: superdb-lsp-linux-amd64
+
+      - id: version
+        run: |
+          chmod +x superdb-lsp-linux-amd64
+          version=$(.github/release-version.sh ./superdb-lsp-linux-amd64)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # Has a token that can write, so it must not run anything that was built.
+  release:
+    name: Publish
+    needs: version
+    if: needs.version.outputs.version != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+
+    steps:
+      - name: Check the version
+        run: '[[ $VERSION =~ ^[0-9]+(\.[0-9]+){3}$ ]]'
+
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
@@ -91,15 +120,7 @@ jobs:
           path: release
           merge-multiple: true
 
-      - name: Decide whether to publish
-        id: version
-        run: |
-          chmod +x release/superdb-lsp-*
-          version=$(.github/release-version.sh release/superdb-lsp-linux-amd64)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
       - name: Package
-        if: steps.version.outputs.version != ''
         run: |
           (cd supersql && zip -r ../release/spq-textmate-bundle.zip spq.tmbundle)
           cd release
@@ -107,10 +128,8 @@ jobs:
           ls -l
 
       - name: Create the release and its tag
-        if: steps.version.outputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "v$VERSION" release/* \
             --target "$GITHUB_SHA" \
