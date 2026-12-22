@@ -1,8 +1,8 @@
 //! Positions in a document, in LSP's UTF-16 units.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Position {
     pub line: usize,
     pub character: usize,
@@ -42,6 +42,28 @@ pub fn position(text: &str, offset: usize) -> Position {
     }
 }
 
+/// The inverse of [`position`]. A character past the end of its line means the
+/// line's end, as LSP specifies.
+pub fn offset(text: &str, position: Position) -> Option<usize> {
+    let line = text.split('\n').nth(position.line)?;
+    let mut units = 0;
+    let column = line.char_indices().find_map(|(i, c)| {
+        let found = units >= position.character;
+        units += c.len_utf16();
+        found.then_some(i)
+    });
+    Some(line_offset(text, position.line + 1) + column.unwrap_or(line.len()))
+}
+
+pub fn is_word(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+pub fn line_before(text: &str, offset: usize) -> &str {
+    let before = &text[..offset];
+    &before[before.rfind('\n').map_or(0, |i| i + 1)..]
+}
+
 /// The range is never empty, so that editors show it.
 pub fn token_range(text: &str, offset: usize) -> Range {
     let offset = text.floor_char_boundary(offset);
@@ -73,6 +95,17 @@ mod tests {
         assert_eq!(position("a\n😀b", 6), at(1, 2));
         assert_eq!(position("é", 1), at(0, 0));
         assert_eq!(position("a\n", 99), at(1, 0));
+    }
+
+    #[test]
+    fn offset_inverts_position() {
+        let text = "a\n😀b\n";
+        for i in [0, 1, 2, 6, 7, 8] {
+            assert_eq!(offset(text, position(text, i)), Some(i));
+        }
+        let at = |line, character| Position { line, character };
+        assert_eq!(offset(text, at(0, 99)), Some(1));
+        assert_eq!(offset(text, at(9, 0)), None);
     }
 
     #[test]

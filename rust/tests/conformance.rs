@@ -74,6 +74,13 @@ fn check(case: &Value) -> Result<(), String> {
         let params = json!({"textDocument": {"uri": case["uri"]}, "options": options});
         messages.push(request(2, "textDocument/formatting", params));
     }
+    if let Some(position) = case.get("position") {
+        let params = json!({"textDocument": {"uri": case["uri"]}, "position": position});
+        for (id, method) in [(4, "completion"), (5, "hover"), (6, "signatureHelp")] {
+            let method = format!("textDocument/{method}");
+            messages.push(request(id, &method, params.clone()));
+        }
+    }
     messages.push(request(3, "shutdown", Value::Null));
     messages.push(notification("exit", Value::Null));
     let replies = run(&messages);
@@ -96,6 +103,39 @@ fn check(case: &Value) -> Result<(), String> {
         let got = &got["result"][0]["newText"];
         if want != got {
             return Err(format!("formatted: want {want}, got {got}"));
+        }
+    }
+    let result = |id: i64| {
+        let reply = replies.iter().find(|m| m["id"] == id);
+        let result = reply.and_then(|m| m.get("result").or(Some(&Value::Null)));
+        result.cloned().ok_or(format!("no reply to request {id}"))
+    };
+    if let Some(want) = case.get("completion") {
+        let got = &result(4)?["items"];
+        if !matches(want, got) {
+            return Err(format!("completion: want {want}, got {got}"));
+        }
+    }
+    if let Some(want) = case.get("hover") {
+        let got = &result(5)?["contents"]["value"];
+        if want != got {
+            return Err(format!("hover: want {want}, got {got}"));
+        }
+    }
+    if let Some(want) = case.get("signature") {
+        let help = result(6)?;
+        let signature = &help["signatures"][0];
+        let active = help["activeParameter"].as_u64().unwrap_or(0);
+        let got = match &help {
+            Value::Null => Value::Null,
+            _ => json!({
+                "label": signature["label"],
+                "activeParameter": active,
+                "parameter": signature["parameters"][active as usize]["label"],
+            }),
+        };
+        if !matches(want, &got) {
+            return Err(format!("signature: want {want}, got {got}"));
         }
     }
     Ok(())

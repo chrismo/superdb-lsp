@@ -1,6 +1,10 @@
+mod builtins;
+mod completion;
 mod data;
+mod hover;
 mod query;
 mod server;
+mod signature;
 mod text;
 mod transport;
 

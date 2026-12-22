@@ -41,5 +41,19 @@
   {"name": "format leaves files with comments alone", "uri": "file:///a.sup", "text": "{a:1}\n// note\n{b:2}", "diagnostics": [],
    "options": {"tabSize": 2, "insertSpaces": true}, "formatted": null},
   {"name": "format allows slashes in strings", "uri": "file:///a.sup", "text": "{u:\"http://x/*y*/\"}", "diagnostics": [],
-   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": "{\n  u: \"http://x/*y*/\"\n}"}
+   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": "{\n  u: \"http://x/*y*/\"\n}"},
+
+  {"name": "complete by prefix", "uri": "file:///a.spq", "text": "from t | whe", "position": {"line": 0, "character": 12}, "completion": [{"label": "when", "kind": 14}, {"label": "where", "kind": 3, "detail": "operator: "}]},
+  {"name": "complete functions inside parens", "uri": "file:///a.spq", "text": "values (quan", "position": {"line": 0, "character": 12}, "completion": [{"label": "quantile", "kind": 3, "detail": "aggregate: Quantile (percentile) value", "insertText": "quantile($1)"}]},
+  {"name": "complete types after a cast", "uri": "file:///a.spq", "text": "values x::uint1", "position": {"line": 0, "character": 15}, "completion": [{"label": "uint128", "kind": 7}, {"label": "uint16", "kind": 7}]},
+  {"name": "complete ignores case", "uri": "file:///a.spq", "text": "FROM t | WHE", "position": {"line": 0, "character": 12}, "completion": [{"label": "when"}, {"label": "where"}]},
+  {"name": "complete nothing for an unknown prefix", "uri": "file:///a.spq", "text": "from t | zzz", "position": {"line": 0, "character": 12}, "completion": []},
+  {"name": "hover a function", "uri": "file:///a.spq", "text": "values upper(x)", "position": {"line": 0, "character": 8}, "hover": "```spq\nupper(value: string) -> string\n```\n\nConvert a string to uppercase"},
+  {"name": "hover an operator", "uri": "file:///a.spq", "text": "from t | where x", "position": {"line": 0, "character": 10}, "hover": "**where** (operator)\n\n"},
+  {"name": "hover an unknown word", "uri": "file:///a.spq", "text": "from tbl", "position": {"line": 0, "character": 7}, "hover": null},
+  {"name": "signature of the second parameter", "uri": "file:///a.spq", "text": "from t | aggregate quantile(d, 0.9", "position": {"line": 0, "character": 33}, "signature": {"label": "quantile(value: number, q: float64) -> float64", "activeParameter": 1, "parameter": [24, 34]}},
+  {"name": "signature skips nested calls", "uri": "file:///a.spq", "text": "values pow(abs(x), ", "position": {"line": 0, "character": 19}, "signature": {"activeParameter": 1}},
+  {"name": "signature of a call on an earlier line", "uri": "file:///a.spq", "text": "values pow(\n  x, ", "position": {"line": 1, "character": 5}, "signature": {"activeParameter": 1}},
+  {"name": "no signature outside a call", "uri": "file:///a.spq", "text": "from t", "position": {"line": 0, "character": 6}, "signature": null},
+  {"name": "hover after an emoji counts UTF-16 units", "uri": "file:///a.spq", "text": "values '😀', upper(x)", "position": {"line": 0, "character": 14}, "hover": "```spq\nupper(value: string) -> string\n```\n\nConvert a string to uppercase", "go_differs": "Go counts bytes, not UTF-16 units"}
 ]

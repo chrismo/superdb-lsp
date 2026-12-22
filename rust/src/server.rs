@@ -7,8 +7,8 @@ use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
 use crate::data::{self, FormattingOptions};
-use crate::text::{Position, Range, position};
-use crate::{query, transport};
+use crate::text::{Position, Range, offset, position};
+use crate::{completion, hover, query, signature, transport};
 
 const PARSE_ERROR: i32 = -32700;
 const METHOD_NOT_FOUND: i32 = -32601;
@@ -71,6 +71,13 @@ struct DidClose {
 struct Formatting {
     text_document: Document,
     options: FormattingOptions,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AtPosition {
+    text_document: Document,
+    position: Position,
 }
 
 fn parse_params<T: DeserializeOwned>(params: Value) -> Result<T, RpcError> {
@@ -137,6 +144,12 @@ impl Server {
                 "capabilities": {
                     "textDocumentSync": 1,
                     "documentFormattingProvider": true,
+                    "completionProvider": {"triggerCharacters": [".", "|", "(", ":", "="]},
+                    "hoverProvider": true,
+                    "signatureHelpProvider": {
+                        "triggerCharacters": ["(", ","],
+                        "retriggerCharacters": [","],
+                    },
                 },
                 "serverInfo": {"name": "superdb-lsp", "version": env!("CARGO_PKG_VERSION")},
             })),
@@ -145,6 +158,32 @@ impl Server {
                 Ok(Value::Null)
             }
             "textDocument/formatting" => Ok(self.format(&parse_params(params)?)),
+            "textDocument/completion" => {
+                let params = parse_params(params)?;
+                let items = self
+                    .locate(&params)
+                    .map_or_else(Vec::new, |(text, offset)| {
+                        completion::complete(text, offset)
+                    });
+                Ok(json!({"isIncomplete": false, "items": items}))
+            }
+            "textDocument/hover" => {
+                let params = parse_params(params)?;
+                let hover = self
+                    .locate(&params)
+                    .and_then(|(text, offset)| hover::hover(text, offset));
+                Ok(hover.map_or(
+                    Value::Null,
+                    |value| json!({"contents": {"kind": "markdown", "value": value}}),
+                ))
+            }
+            "textDocument/signatureHelp" => {
+                let params = parse_params(params)?;
+                let help = self
+                    .locate(&params)
+                    .and_then(|(text, offset)| signature::help(text, offset));
+                Ok(json!(help))
+            }
             _ => Err(RpcError {
                 code: METHOD_NOT_FOUND,
                 message: format!("unknown method: {method}"),
@@ -189,6 +228,11 @@ impl Server {
             "method": "textDocument/publishDiagnostics",
             "params": params,
         })
+    }
+
+    fn locate(&self, params: &AtPosition) -> Option<(&str, usize)> {
+        let text = self.documents.get(&params.text_document.uri)?;
+        Some((text, offset(text, params.position)?))
     }
 
     fn format(&self, params: &Formatting) -> Value {
