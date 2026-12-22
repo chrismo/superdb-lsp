@@ -50,11 +50,6 @@ jobs:
         if: startsWith(matrix.platform, 'linux-')
         run: sudo apt-get update && sudo apt-get install -y musl-tools
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: rust
-          key: ${{ matrix.target }}
-
       - name: Build
         run: |
           cargo build --locked --release --target ${{ matrix.target }}
@@ -84,11 +79,11 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - uses: actions/download-artifact@v4
         with:
@@ -114,6 +109,7 @@ jobs:
       - name: Create the release and its tag
         if: steps.version.outputs.version != ''
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           gh release create "v$VERSION" release/* \
