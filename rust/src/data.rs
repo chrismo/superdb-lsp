@@ -38,9 +38,28 @@ fn error_line(message: &str) -> Option<usize> {
     line.parse().ok()
 }
 
-/// Returns `None` on any error, since formatting only the valid values would
-/// delete the rest of the file.
+fn has_comment(text: &str) -> bool {
+    let mut in_string = false;
+    let mut bytes = text.bytes().peekable();
+    while let Some(b) = bytes.next() {
+        match b {
+            b'\\' if in_string => {
+                bytes.next();
+            }
+            b'"' => in_string = !in_string,
+            b'/' if !in_string && matches!(bytes.peek(), Some(b'/' | b'*')) => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Returns `None` on any error, or if there are comments, since the parsed
+/// values would be missing part of the file.
 pub fn format(text: &str, options: &FormattingOptions) -> Option<String> {
+    if has_comment(text) {
+        return None;
+    }
     let values = parse(text).ok().filter(|v| !v.is_empty())?;
     let indent = if options.insert_spaces {
         options.tab_size

@@ -35,9 +35,11 @@
   {"name": "format empty data makes no edit", "uri": "file:///a.sup", "text": "", "diagnostics": [],
    "options": {"tabSize": 2, "insertSpaces": true}, "formatted": null},
   {"name": "format keeps every value", "uri": "file:///a.sup", "text": "{a:1}\n{b:2}", "diagnostics": [],
-   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": "{\n  a: 1\n}\n{\n  b: 2\n}",
-   "go_differs": "Go overwrites earlier values with the last one's bytes"},
+   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": "{\n  a: 1\n}\n{\n  b: 2\n}"},
   {"name": "format leaves invalid data alone", "uri": "file:///a.sup", "text": "{a:1}\n{b:}\n{c:3}",
-   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": null,
-   "go_differs": "Go deletes everything from the first error on"}
+   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": null},
+  {"name": "format leaves files with comments alone", "uri": "file:///a.sup", "text": "{a:1}\n// note\n{b:2}", "diagnostics": [],
+   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": null},
+  {"name": "format allows slashes in strings", "uri": "file:///a.sup", "text": "{u:\"http://x/*y*/\"}", "diagnostics": [],
+   "options": {"tabSize": 2, "insertSpaces": true}, "formatted": "{\n  u: \"http://x/*y*/\"\n}"}
 ]
