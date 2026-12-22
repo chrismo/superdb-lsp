@@ -63,7 +63,80 @@ fn matches(want: &Value, got: &Value) -> bool {
     }
 }
 
+/// The byte offset of an LSP position.
+fn offset(text: &str, position: &Value) -> usize {
+    let line = position["line"].as_u64().unwrap() as usize;
+    let units = position["character"].as_u64().unwrap() as usize;
+    let start: usize = text.split_inclusive('\n').take(line).map(str::len).sum();
+    let before: Vec<u16> = text[start..].encode_utf16().take(units).collect();
+    start + String::from_utf16(&before).unwrap().len()
+}
+
+fn apply(text: &str, edits: &Value) -> Result<String, String> {
+    let mut edits: Vec<_> = edits
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| {
+            let at = |end: &str| offset(text, &e["range"][end]);
+            (at("start"), at("end"), e["newText"].as_str().unwrap())
+        })
+        .collect();
+    edits.sort();
+    if edits.windows(2).any(|w| w[0].1 > w[1].0) {
+        return Err(format!("overlapping edits: {edits:?}"));
+    }
+    let mut out = text.to_string();
+    for (start, end, new) in edits.into_iter().rev() {
+        out.replace_range(start..end, new);
+    }
+    Ok(out)
+}
+
+/// Checks the codes of the migration diagnostics, then the text after fixing
+/// them all.
+fn check_migrations(case: &Value) -> Result<(), String> {
+    let uri = &case["uri"];
+    let text = case["text"].as_str().unwrap();
+    let open = notification(
+        "textDocument/didOpen",
+        json!({"textDocument": {"uri": uri, "languageId": "spq", "version": 1, "text": text}}),
+    );
+    let replies = run(std::slice::from_ref(&open));
+    let diagnostics = &replies[0]["params"]["diagnostics"];
+    let coded: Vec<&Value> = diagnostics
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|d| d.get("code").is_some())
+        .collect();
+    let codes: Vec<&Value> = coded.iter().map(|d| &d["code"]).collect();
+    if json!(codes) != case["codes"] {
+        return Err(format!("codes: want {}, got {codes:?}", case["codes"]));
+    }
+    let end = json!({"line": 0, "character": 0});
+    let params = json!({
+        "textDocument": {"uri": uri},
+        "range": {"start": end, "end": end},
+        "context": {"diagnostics": coded},
+    });
+    let replies = run(&[open, request(1, "textDocument/codeAction", params)]);
+    let actions = replies.iter().find(|m| m["id"] == 1).ok_or("no reply")?;
+    let actions = actions["result"].as_array().cloned().unwrap_or_default();
+    let fixed = match actions.last() {
+        Some(action) => apply(text, &action["edit"]["changes"][uri.as_str().unwrap()])?,
+        None => text.to_string(),
+    };
+    if case["fixed"] != fixed {
+        return Err(format!("fixed: want {}, got {fixed:?}", case["fixed"]));
+    }
+    Ok(())
+}
+
 fn check(case: &Value) -> Result<(), String> {
+    if case.get("fixed").is_some() {
+        return check_migrations(case);
+    }
     let doc = json!({"uri": case["uri"], "languageId": "spq", "version": 1, "text": case["text"]});
     let mut messages = vec![
         request(1, "initialize", json!({"capabilities": {}})),

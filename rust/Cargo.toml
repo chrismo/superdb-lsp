@@ -5,12 +5,13 @@ edition = "2024"
 description = "Language server for SuperSQL queries and SUP data"
 publish = false
 
-# Not on crates.io. This moves to superdb/super once super-rs is merged there.
+# Not on crates.io.
 [dependencies]
 serde = { version = "1", features = ["derive"] }
+regex = "1"
 serde_json = "1"
-superdb = { git = "https://github.com/superdb/super-rs", rev = "758d976" }
-superdb-compiler = { git = "https://github.com/superdb/super-rs", rev = "758d976" }
+superdb = { git = "https://github.com/superdb/super", rev = "5c01111" }
+superdb-compiler = { git = "https://github.com/superdb/super", rev = "5c01111" }
 
 [profile.release]
 strip = true

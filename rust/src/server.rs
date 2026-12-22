@@ -6,9 +6,9 @@ use serde::Deserialize;
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 
-use crate::data::{self, FormattingOptions};
+use crate::format::Options;
 use crate::text::{Position, Range, offset, position};
-use crate::{completion, hover, query, signature, transport};
+use crate::{completion, data, hover, migration, query, query_format, signature, transport};
 
 const PARSE_ERROR: i32 = -32700;
 const METHOD_NOT_FOUND: i32 = -32601;
@@ -70,7 +70,7 @@ struct DidClose {
 #[serde(rename_all = "camelCase")]
 struct Formatting {
     text_document: Document,
-    options: FormattingOptions,
+    options: Options,
 }
 
 #[derive(Deserialize)]
@@ -78,6 +78,18 @@ struct Formatting {
 struct AtPosition {
     text_document: Document,
     position: Position,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CodeAction {
+    text_document: Document,
+    context: CodeActionContext,
+}
+
+#[derive(Deserialize)]
+struct CodeActionContext {
+    diagnostics: Vec<migration::Requested>,
 }
 
 fn parse_params<T: DeserializeOwned>(params: Value) -> Result<T, RpcError> {
@@ -146,6 +158,7 @@ impl Server {
                     "documentFormattingProvider": true,
                     "completionProvider": {"triggerCharacters": [".", "|", "(", ":", "="]},
                     "hoverProvider": true,
+                    "codeActionProvider": {"codeActionKinds": ["quickfix", "source.fixAll"]},
                     "signatureHelpProvider": {
                         "triggerCharacters": ["(", ","],
                         "retriggerCharacters": [","],
@@ -158,6 +171,15 @@ impl Server {
                 Ok(Value::Null)
             }
             "textDocument/formatting" => Ok(self.format(&parse_params(params)?)),
+            "textDocument/codeAction" => {
+                let params: CodeAction = parse_params(params)?;
+                let uri = &params.text_document.uri;
+                let text = self.documents.get(uri).filter(|_| !data::is_data_file(uri));
+                let actions = text.map_or_else(Vec::new, |text| {
+                    migration::actions(uri, text, &params.context.diagnostics)
+                });
+                Ok(json!(actions))
+            }
             "textDocument/completion" => {
                 let params = parse_params(params)?;
                 let items = self
@@ -237,11 +259,15 @@ impl Server {
 
     fn format(&self, params: &Formatting) -> Value {
         let uri = &params.text_document.uri;
-        // Query formatting isn't ported yet.
-        let Some(text) = self.documents.get(uri).filter(|_| data::is_data_file(uri)) else {
+        let Some(text) = self.documents.get(uri) else {
             return json!([]);
         };
-        match data::format(text, &params.options) {
+        let formatted = if data::is_data_file(uri) {
+            data::format(text, &params.options)
+        } else {
+            query_format::format(text, &params.options)
+        };
+        match formatted {
             Some(formatted) if formatted != *text => {
                 let start = Position {
                     line: 0,

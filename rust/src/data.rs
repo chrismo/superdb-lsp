@@ -1,18 +1,8 @@
-use serde::Deserialize;
 use superdb::sup::{Formatter, Reader};
 use superdb::{Context, Value};
 
+use crate::format::Options;
 use crate::text::{Diagnostic, line_offset, token_range};
-
-#[derive(Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct FormattingOptions {
-    tab_size: usize,
-    insert_spaces: bool,
-    trim_trailing_whitespace: bool,
-    insert_final_newline: bool,
-    trim_final_newlines: bool,
-}
 
 pub fn is_data_file(uri: &str) -> bool {
     uri.to_lowercase().ends_with(".sup")
@@ -56,7 +46,7 @@ fn has_comment(text: &str) -> bool {
 
 /// Returns `None` on any error, or if there are comments, since the parsed
 /// values would be missing part of the file.
-pub fn format(text: &str, options: &FormattingOptions) -> Option<String> {
+pub fn format(text: &str, options: &Options) -> Option<String> {
     if has_comment(text) {
         return None;
     }
@@ -68,19 +58,5 @@ pub fn format(text: &str, options: &FormattingOptions) -> Option<String> {
     };
     let mut formatter = Formatter::with_pretty(indent);
     let lines: Vec<String> = values.iter().map(|v| formatter.format(v)).collect();
-    let mut out = lines.join("\n");
-    if options.trim_trailing_whitespace {
-        let lines: Vec<&str> = out
-            .split('\n')
-            .map(|l| l.trim_end_matches([' ', '\t']))
-            .collect();
-        out = lines.join("\n");
-    }
-    if options.trim_final_newlines {
-        out.truncate(out.trim_end_matches('\n').len());
-    }
-    if options.insert_final_newline && !out.ends_with('\n') {
-        out.push('\n');
-    }
-    Some(out)
+    Some(options.finish(lines.join("\n")))
 }

@@ -8,16 +8,18 @@ pub struct Position {
     pub character: usize,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Range {
     pub start: Position,
     pub end: Position,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Diagnostic {
     pub range: Range,
     pub severity: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<&'static str>,
     pub source: &'static str,
     pub message: String,
 }
@@ -27,6 +29,7 @@ impl Diagnostic {
         Diagnostic {
             range,
             severity: 1,
+            code: None,
             source: "superdb-lsp",
             message,
         }
