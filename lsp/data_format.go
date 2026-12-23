@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/superdb/super"
@@ -68,10 +69,14 @@ func formatDataDocument(text string, options FormattingOptions) string {
 	return formatted
 }
 
+// The parser can report a value cut off by the end of the file as a normal end of
+// input. A marker value after the text comes back intact only if nothing was cut off.
+const endMarker = "superdb-lsp end marker"
+
 func parseDataValuesForFormat(text string) ([]*super.Value, error) {
 	var values []*super.Value
 
-	parser := sup.NewParser(strings.NewReader(text))
+	parser := sup.NewParser(strings.NewReader(text + "\n\"" + endMarker + "\""))
 	analyzer := sup.NewAnalyzer(super.NewContext())
 
 	for {
@@ -80,7 +85,7 @@ func parseDataValuesForFormat(text string) ([]*super.Value, error) {
 			return nil, err
 		}
 		if ast == nil {
-			return values, nil
+			break
 		}
 		val, err := analyzer.ConvertValue(ast)
 		if err != nil {
@@ -93,6 +98,12 @@ func parseDataValuesForFormat(text string) ([]*super.Value, error) {
 		}
 		values = append(values, &superVal)
 	}
+
+	last := len(values) - 1
+	if last < 0 || values[last].Type() != super.TypeString || values[last].AsString() != endMarker {
+		return nil, errors.New("unfinished value at end of file")
+	}
+	return values[:last], nil
 }
 
 func hasDataComment(text string) bool {
