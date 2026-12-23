@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"strings"
 
 	"github.com/superdb/super"
@@ -10,6 +11,11 @@ import (
 
 // formatDataDocument formats a SUP data file
 func formatDataDocument(text string, options FormattingOptions) string {
+	// The formatter works from parsed values, which don't include comments.
+	if hasDataComment(text) {
+		return text
+	}
+
 	// Parse the data values
 	values, err := parseDataValuesForFormat(text)
 	if err != nil {
@@ -63,51 +69,56 @@ func formatDataDocument(text string, options FormattingOptions) string {
 	return formatted
 }
 
-// parseDataValuesForFormat parses a SUP data file and returns the parsed values
-// This is specifically for formatting - it uses a fresh context and returns on first error
+// The parser can report a value cut off by the end of the file as a normal end of
+// input. A marker value after the text comes back intact only if nothing was cut off.
+const endMarker = "superdb-lsp end marker"
+
 func parseDataValuesForFormat(text string) ([]*super.Value, error) {
 	var values []*super.Value
 
-	reader := strings.NewReader(text)
-	parser := sup.NewParser(reader)
-	sctx := super.NewContext()
-	analyzer := sup.NewAnalyzer(sctx)
-	builder := scode.NewBuilder()
+	parser := sup.NewParser(strings.NewReader(text + "\n\"" + endMarker + "\""))
+	analyzer := sup.NewAnalyzer(super.NewContext())
 
 	for {
 		ast, err := parser.ParseValue()
 		if err != nil {
-			if len(values) > 0 {
-				// We have some valid values, return those
-				return values, nil
-			}
 			return nil, err
 		}
 		if ast == nil {
 			break
 		}
-
 		val, err := analyzer.ConvertValue(ast)
 		if err != nil {
-			if len(values) > 0 {
-				return values, nil
-			}
 			return nil, err
 		}
-
-		superVal, err := sup.Build(builder, val)
+		// The value points into its builder's buffer, so builders can't be shared.
+		superVal, err := sup.Build(scode.NewBuilder(), val)
 		if err != nil {
-			if len(values) > 0 {
-				return values, nil
-			}
 			return nil, err
 		}
-
-		valueCopy := superVal
-		values = append(values, &valueCopy)
+		values = append(values, &superVal)
 	}
 
-	return values, nil
+	last := len(values) - 1
+	if last < 0 || values[last].Type() != super.TypeString || values[last].AsString() != endMarker {
+		return nil, errors.New("unfinished value at end of file")
+	}
+	return values[:last], nil
+}
+
+func hasDataComment(text string) bool {
+	inString := false
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; {
+		case inString && c == '\\':
+			i++
+		case c == '"':
+			inString = !inString
+		case !inString && (strings.HasPrefix(text[i:], "//") || strings.HasPrefix(text[i:], "/*")):
+			return true
+		}
+	}
+	return false
 }
 
 // isDataFile checks if a URI represents a .sup data file

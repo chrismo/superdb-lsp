@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0.1] - 2026-12-22
+
+### Fixed
+- Formatting a `.sup` file could replace values with other values in the file, or crash the server
+- Formatting a `.sup` file with a syntax error or an unfinished last value deleted everything from that point on. The file is now left unchanged
+- Formatting a `.sup` file deleted its comments. Files with comments are now left unchanged
+
 ## [0.5.0.0] - 2026-12-06
 
 Catches up from SuperDB v0.2.0 to v0.5.0, skipping v0.3.0 and v0.4.0. Upstream
